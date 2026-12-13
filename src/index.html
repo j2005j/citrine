@@ -1,0 +1,230 @@
+<!doctype html>
+<!-- Citrine editor - page markup (source).
+     Build the single-file citrine-editor.html with: python3 tools/build.py -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Citrine</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%0A%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ffe9a8%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23f6b93f%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23d97b1f%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%3Cpath%20d%3D%22M10%203h12l7%208-13%2018L3%2011z%22%20fill%3D%22url%28%23g%29%22%2F%3E%0A%3Cpath%20d%3D%22M11.5%206.5h9L24.5%2011h-17z%22%20fill%3D%22%23fff%22%20fill-opacity%3D%22.35%22%2F%3E%0A%3Cpath%20d%3D%22M10%203l1.5%203.5L7.5%2011H3z%22%20fill%3D%22%23fff%22%20fill-opacity%3D%22.22%22%2F%3E%0A%3Cpath%20d%3D%22M22%203l-1.5%203.5L24.5%2011H29z%22%20fill%3D%22%23000%22%20fill-opacity%3D%22.10%22%2F%3E%0A%3Cpath%20d%3D%22M3%2011h4.5L16%2029z%22%20fill%3D%22%23fff%22%20fill-opacity%3D%22.18%22%2F%3E%0A%3Cpath%20d%3D%22M7.5%2011h17L16%2029z%22%20fill%3D%22%23000%22%20fill-opacity%3D%22.05%22%2F%3E%0A%3Cpath%20d%3D%22M24.5%2011H29L16%2029z%22%20fill%3D%22%23000%22%20fill-opacity%3D%22.14%22%2F%3E%0A%3Cpath%20d%3D%22M10%203h12l7%208-13%2018L3%2011z%22%20fill%3D%22none%22%20stroke%3D%22%238a4a10%22%20stroke-opacity%3D%22.45%22%20stroke-width%3D%22.8%22%2F%3E%0A%3C%2Fsvg%3E">
+
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand"><svg class="gem" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="gem-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".5" stop-color="#f6b93f"/><stop offset="1" stop-color="#d97b1f"/></linearGradient></defs><path d="M10 3h12l7 8-13 18L3 11z" fill="url(#gem-g)"/><path d="M11.5 6.5h9L24.5 11h-17z" fill="#fff" fill-opacity=".35"/><path d="M10 3l1.5 3.5L7.5 11H3z" fill="#fff" fill-opacity=".22"/><path d="M22 3l-1.5 3.5L24.5 11H29z" fill="#000" fill-opacity=".10"/><path d="M3 11h4.5L16 29z" fill="#fff" fill-opacity=".18"/><path d="M7.5 11h17L16 29z" fill="#000" fill-opacity=".05"/><path d="M24.5 11H29L16 29z" fill="#000" fill-opacity=".14"/><path d="M10 3h12l7 8-13 18L3 11z" fill="none" stroke="#8a4a10" stroke-opacity=".45" stroke-width=".8"/></svg>Citrine</div>
+  <div class="file-actions">
+    <button class="btn" id="btn-new">New</button>
+    <button class="btn" id="btn-open">Open .md</button>
+    <button class="btn" id="btn-save">Save .md</button>
+    <button class="btn primary" id="btn-zip">Export .zip</button>
+    <button class="btn" id="btn-tar">Export .tar</button>
+    <input type="file" id="file-input" accept=".md,.markdown,.txt" class="hidden">
+  </div>
+</header>
+
+<nav id="toolbar" aria-label="Formatting">
+  <div class="tgroup">
+    <button class="tbtn" data-md="**" title="Bold"><b>B</b></button>
+    <button class="tbtn" data-md="*" title="Italic"><i>I</i></button>
+    <button class="tbtn" data-md="~~" title="Strikethrough"><s>S</s></button>
+    <button class="tbtn" data-md="`" title="Inline code">&lt;/&gt;</button>
+    <button class="tbtn" data-md="[]" title="Link">🔗</button>
+  </div>
+  <div class="tgroup">
+    <button class="tbtn" data-line="# " title="Heading 1">H1</button>
+    <button class="tbtn" data-line="## " title="Heading 2">H2</button>
+    <button class="tbtn" data-line="### " title="Heading 3">H3</button>
+    <button class="tbtn" data-line="#### " title="Heading 4">H4</button>
+    <button class="tbtn" data-line="##### " title="Heading 5">H5</button>
+    <button class="tbtn" data-line="###### " title="Heading 6">H6</button>
+  </div>
+  <div class="tgroup">
+    <button class="tbtn" data-line="- " title="Unordered list">•</button>
+    <button class="tbtn" data-line="1. " title="Ordered list">1.</button>
+    <button class="tbtn" data-line="- [ ] " title="Task list">☑</button>
+    <button class="tbtn" data-block="&gt; " title="Blockquote">❝</button>
+    <button class="tbtn" data-sel="hr" title="Horizontal rule">―</button>
+    <div class="dropdown" id="dd-table">
+      <button class="tbtn" title="Insert table: hover the grid for size, or enter exact numbers">▦</button>
+      <div class="menu">
+        <div id="tgrid"></div>
+        <div id="tgrid-label"></div>
+        <hr>
+        <button id="tcustom-open">Insert Table…</button>
+        <div class="tcustom hidden" id="tcustom">
+          <label>X <input type="number" id="tc-cols" min="1" max="30" value="4" title="Columns"></label>
+          <label>Y <input type="number" id="tc-rows" min="1" max="60" value="3" title="Rows"></label>
+          <button class="btn" id="tc-insert">Insert</button>
+        </div>
+      </div>
+    </div>
+    <button class="tbtn" data-sel="code" title="Code block">{ }</button>
+    <button class="tbtn" data-sel="footnote" title="Footnote">Fn</button>
+  </div>
+  <div class="tgroup">
+    <div class="dropdown" id="dd-alert">
+      <button class="tbtn wide" title="GitHub alerts and custom colored alerts">Alert ▾</button>
+      <div class="menu">
+        <div class="menu-label">GitHub alerts</div>
+        <button data-gh="NOTE">ℹ Note</button>
+        <button data-gh="TIP">💡 Tip</button>
+        <button data-gh="IMPORTANT">❗ Important</button>
+        <button data-gh="WARNING">⚠ Warning</button>
+        <button data-gh="CAUTION">🛑 Caution</button>
+        <hr>
+        <div class="menu-label">Custom alerts</div>
+        <button data-alert="red"><span class="dot" style="background:var(--red)"></span> Red</button>
+        <button data-alert="orange"><span class="dot" style="background:var(--orange)"></span> Orange</button>
+        <button data-alert="yellow"><span class="dot" style="background:var(--yellow)"></span> Yellow</button>
+        <button data-alert="green"><span class="dot" style="background:var(--green)"></span> Green</button>
+        <button data-alert="blue"><span class="dot" style="background:var(--blue)"></span> Blue</button>
+        <button data-alert="purple"><span class="dot" style="background:var(--purple)"></span> Purple</button>
+      </div>
+    </div>
+    <button class="tbtn wide" data-cmp="image" title="Image component">Image</button>
+    <button class="tbtn wide" data-cmp="video" title="Video component">Video</button>
+    <button class="tbtn wide" data-cmp="crt" title="CRT ASCII box">CRT</button>
+    <button class="tbtn wide" data-cmp="emoji" title="Custom emoji">Emoji</button>
+    <button class="tbtn wide" data-cmp="audio" title="Audio button">Audio</button>
+    <button class="tbtn wide" data-cmp="youtube" title="YouTube embed">YT</button>
+    <button class="tbtn wide" data-cmp="vimeo" title="Vimeo embed">Vimeo</button>
+    <button class="tbtn wide" data-cmp="mastodon" title="Mastodon embed">Masto</button>
+    <button class="tbtn wide" data-cmp="overflow" title="Overflow auto">Overflow</button>
+  </div>
+  <div class="tgroup">
+    <button class="tbtn wide" data-el="details" title="Accordion">Accordion</button>
+    <button class="tbtn wide" data-el="figure" title="Figure + caption">Figure</button>
+    <button class="tbtn wide" data-el="spoiler" title="Spoiler text">Spoiler</button>
+    <button class="tbtn wide" data-el="buttons" title="Buttons row">Buttons</button>
+    <button class="tbtn wide" data-el="kbd" title="Keyboard input">Kbd</button>
+    <button class="tbtn wide" data-el="inputs" title="Form inputs">Inputs</button>
+    <button class="tbtn wide" data-el="aside" title="Aside">Aside</button>
+    <button class="tbtn wide" data-el="dl" title="Description list">DL</button>
+    <button class="tbtn wide" data-el="mark" title="Marked text">Mark</button>
+    <button class="tbtn wide" data-el="delins" title="Deleted / inserted">Del/Ins</button>
+    <button class="tbtn wide" data-el="misc" title="small, abbr, q, u, samp, progress">Misc</button>
+  </div>
+  <div class="tgroup">
+    <button class="tbtn wide" id="now-btn" title="Insert current date/time into the text">⏱ Now</button>
+  </div>
+</nav>
+
+<div id="attach-bar">
+  <button class="btn" id="btn-attach">＋ Attach media</button>
+  <input type="file" id="attach-input" multiple class="hidden">
+  <span id="attach-list"></span>
+  <span class="oc-muted" style="color:var(--muted)">Attached files travel with the .md inside the archive.</span>
+</div>
+
+<div id="main">
+  <aside id="front">
+    <h2>Page</h2>
+    <div class="field">
+      <label for="fm-title">Title</label>
+      <input type="text" id="fm-title" placeholder="Page title…" value="Demo">
+    </div>
+    <div class="field">
+      <label for="fm-slug">Slug / filename</label>
+      <input type="text" id="fm-slug" value="index.md">
+      <span id="slug-preview"></span>
+    </div>
+    <div class="field">
+      <label for="fm-desc">Description</label>
+      <textarea id="fm-desc" placeholder="Short page description…"></textarea>
+    </div>
+
+    <h2>Banner</h2>
+    <div class="field">
+      <label for="fm-banner">Photo above the title</label>
+      <select id="fm-banner"></select>
+    </div>
+
+    <h2>Color</h2>
+    <div class="field">
+      <div class="color-head">
+        <label for="fm-accent">Page color</label>
+        <button type="button" class="btn" id="fm-accent-reset" disabled>Reset</button>
+      </div>
+      <div class="color-row">
+        <input type="color" id="fm-accent" value="#7c5cd6" aria-label="Page color">
+        <code id="fm-accent-val" class="off">Not set</code>
+      </div>
+    </div>
+
+    <h2>Date &amp; time</h2>
+    <div class="field">
+      <label for="fm-date">Published date/time</label>
+      <input type="datetime-local" id="fm-date">
+    </div>
+    <label class="check"><input type="checkbox" id="fm-upd-on"> Add edited date/time (<code>updated</code>)</label>
+    <div id="updated-fields">
+      <div class="field">
+        <label for="fm-upd">Updated date/time</label>
+        <input type="datetime-local" id="fm-upd">
+      </div>
+      <label class="check"><input type="checkbox" id="fm-upd-auto"> Keep it at “now” when saving</label>
+    </div>
+
+    <h2>Taxonomies</h2>
+    <div class="field">
+      <label for="fm-tags">Tags (comma separated)</label>
+      <input type="text" id="fm-tags" placeholder="Ametrine, Quartz">
+    </div>
+
+    <h2>Statements</h2>
+    <div class="field">
+      <label for="fm-archive">Archive statement</label>
+      <textarea id="fm-archive" placeholder="Shown in the archive banner…"></textarea>
+    </div>
+    <div class="field">
+      <label for="fm-trigger">Trigger warning</label>
+      <textarea id="fm-trigger" placeholder="Shown in the trigger banner…"></textarea>
+    </div>
+    <div class="field">
+      <label for="fm-disclaimer">Disclaimer</label>
+      <textarea id="fm-disclaimer" placeholder="Shown in the disclaimer banner…"></textarea>
+    </div>
+
+    <h2>Options</h2>
+    <label class="check"><input type="checkbox" id="fm-toc" checked> Table of contents (<code>toc</code>)</label>
+    <label class="check"><input type="checkbox" id="fm-backlinks" checked> Backlinks (<code>backlinks</code>)</label>
+    <label class="check"><input type="checkbox" id="fm-audio-btn" checked> Audio button (<code>audio_button</code>)</label>
+
+    <details class="fm-more">
+      <summary>Extra styles &amp; scripts</summary>
+      <div class="field">
+        <label for="fm-styles">styles (one per line)</label>
+        <textarea id="fm-styles" placeholder="@/demo/demo.css"></textarea>
+      </div>
+      <div class="field">
+        <label for="fm-scripts">scripts (one per line)</label>
+        <textarea id="fm-scripts" placeholder="@/demo/demo.js"></textarea>
+      </div>
+    </details>
+
+    <h2>Raw front-matter</h2>
+    <div class="field">
+      <textarea id="fm-raw" style="min-height:150px;font-family:var(--mono);font-size:.75rem" spellcheck="false"></textarea>
+    </div>
+    <button class="btn" id="btn-apply-raw">Apply raw</button>
+  </aside>
+
+  <section id="panes">
+    <textarea id="src" spellcheck="true" placeholder="Write Markdown here. Every feature of the Ametrine demo page is available from the toolbar above."></textarea>
+    <div id="preview-wrap">
+      <div id="preview-label">Live preview</div>
+      <article id="preview"></article>
+    </div>
+  </section>
+</div>
+
+<div id="statusbar">
+  <span id="st-words">0 words</span>
+  <span id="st-read">0 min read</span>
+  <span id="st-files">no attachments</span>
+  <span id="st-msg"></span>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
