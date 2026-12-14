@@ -8,7 +8,7 @@ os.makedirs("/tmp/opencode/dl", exist_ok=True)
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
     page = browser.new_page()
-    page.goto("file://" + os.path.join(ROOT, "citrine-editor.html"))
+    page.goto("file://" + os.path.join(ROOT, "index.html"))
     page.wait_for_timeout(500)
 
     # attach a real file then export

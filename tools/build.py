@@ -4,9 +4,9 @@
     python3 tools/build.py
 
 Reads src/index.html, src/app.css and src/app.js, embeds the sample photos
-from samples/ as data URIs, and writes citrine-editor.html next to src/.
+from samples/ as data URIs, and writes index.html next to src/.
 
-Edit the files in src/, never the built citrine-editor.html: the next build
+Edit the files in src/, never the built index.html: the next build
 overwrites it. The built file is what gets served, tested and shipped.
 """
 import base64
@@ -17,7 +17,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
-OUT = os.path.join(ROOT, "citrine-editor.html")
+OUT = os.path.join(ROOT, "index.html")
 
 # export name -> (file in samples/, label, credit markdown shown in the preview, mime)
 SAMPLES = [

@@ -8,6 +8,8 @@ its media as a `.zip` or `.tar`.
 No dependencies and no network requests: the built file runs straight from
 `file://` or from any static server.
 
+Live at https://j2005j.github.io/citrine/
+
 ## Layout
 
 | Path | What it is |
@@ -17,10 +19,10 @@ No dependencies and no network requests: the built file runs straight from
 | `src/app.js` | application code: Markdown renderer, front matter writer and parser, undo stack, ZIP and TAR writers |
 | `samples/ametrine-banner.jpg` | sample banner photo, embedded as a data URI |
 | `tools/build.py` | builds the single file |
-| `citrine-editor.html` | build output: open, serve or ship this one |
+| `index.html` | build output: open, serve or ship this one |
 | `tests/` | Playwright checks, run against the built file |
 
-Edit the files in `src/`. `citrine-editor.html` is generated and every build
+Edit the files in `src/`. `index.html` is generated and every build
 overwrites it.
 
 ## Build
@@ -31,8 +33,8 @@ overwrites it.
 
     python3 -m http.server 8765 --bind 0.0.0.0
 
-then open http://localhost:8765/citrine-editor.html, or open the built file
-directly in a browser.
+then open http://localhost:8765/, or open `index.html` directly in a
+browser.
 
 ## Credits
 

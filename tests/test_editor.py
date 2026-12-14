@@ -9,7 +9,7 @@ with sync_playwright() as p:
     page = browser.new_page()
     page.on("console", lambda m: errors.append(f"[{m.type}] {m.text}") if m.type == "error" else None)
     page.on("pageerror", lambda e: errors.append(f"[pageerror] {e}"))
-    page.goto("file://" + os.path.join(ROOT, "citrine-editor.html"))
+    page.goto("file://" + os.path.join(ROOT, "index.html"))
     page.wait_for_timeout(600)
 
     # basic render checks

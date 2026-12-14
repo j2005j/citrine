@@ -1,7 +1,7 @@
 # Sample images
 
 Example banner photo shipped with the Citrine editor. It is embedded in
-`citrine-editor.html` as a data URI so the editor stays a single self-contained
+`index.html` as a data URI so the editor stays a single self-contained
 file (works from `file://` too); this file is kept here for reference and for
 dropping into a Zola page folder as a colocated `banner`.
 
