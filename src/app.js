@@ -1104,21 +1104,29 @@ function fullDocument(){
 }
 function saySaved(name){ say(`Saved ${name}`); }
 
-$('#btn-new').onclick = () => {
-  if (src.value.trim() && !confirm("Discard current document?")) return;
-  demoMode = false;              // the demo's sample photo is not offered here
+function newDocument(fillDate){
+  demoMode = false;              // a fresh page has no sample photo on offer
   accentColor = null;
+  while (attachments.length) URL.revokeObjectURL(attachments.pop().url);
+  renderChips();
   src.value = "";
   $('#fm-title').value = ""; $('#fm-desc').value = ""; $('#fm-tags').value = "";
-  $('#fm-banner').value = "";
+  $('#fm-banner').value = ""; $('#fm-banner').removeAttribute('data-pending');
   $('#fm-archive').value = ""; $('#fm-trigger').value = ""; $('#fm-disclaimer').value = "";
   $('#fm-styles').value = ""; $('#fm-scripts').value = "";
-  $('#fm-date').value = ""; $('#fm-upd').value = ""; $('#fm-upd-on').checked = false;
+  $('#fm-date').value = fillDate ? localVal(new Date()) : "";
+  $('#fm-upd').value = ""; $('#fm-upd-on').checked = false; $('#fm-upd-auto').checked = false;
   $('#updated-fields').classList.remove('on');
   $('#fm-toc').checked = true; $('#fm-backlinks').checked = true; $('#fm-audio-btn').checked = true;
   $('#fm-slug').value = "index.md";
+  undoStack.length = 0; redoStack.length = 0;
+  syncBannerOptions();
   render();
   markSaved();
+}
+$('#btn-new').onclick = () => {
+  if (src.value.trim() && !confirm("Discard current document?")) return;
+  newDocument(false);
 };
 $('#btn-save').onclick = () => {
   download(new Blob([fullDocument()], { type: "text/markdown" }), $('#fm-slug').value.trim() || "index.md");
@@ -1558,7 +1566,8 @@ function loadDemo(){
   render();
   markSaved();                  // a freshly loaded document is not unsaved
 }
-loadDemo();
+// the editor opens on an empty document; the Demo button loads the sample
+newDocument(true);
 $('#btn-demo').onclick = () => {
   if (src.value.trim() && !confirm("Discard current document?")) return;
   loadDemo();

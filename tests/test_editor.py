@@ -14,6 +14,15 @@ with sync_playwright() as p:
     page.goto("file://" + os.path.join(ROOT, "index.html"))
     page.wait_for_timeout(600)
 
+    # the editor opens on an empty document, the demo is what Demo loads
+    starts_empty = (page.evaluate("document.querySelector('#src').value") == ""
+                    and page.locator("#preview .empty").count() == 1
+                    and page.locator("#page-head").count() == 0
+                    and page.eval_on_selector_all("#fm-banner option", "e => e.map(o => o.value)") == [""]
+                    and page.eval_on_selector("#st-dirty", "e => e.classList.contains('hidden')"))
+    page.click("#btn-demo")
+    page.wait_for_timeout(700)
+
     # basic render checks
     checks = {
         "preview has h2": page.locator("#preview h2").count() > 0,
@@ -188,6 +197,8 @@ with sync_playwright() as p:
     # demo document still renders everything (restore seed)
     page.reload()
     page.wait_for_timeout(600)
+    page.click("#btn-demo")
+    page.wait_for_timeout(700)
     aside_demo_img = page.locator('#preview aside').count() > 0
     # the theme's aside floats to the end of the line and the text wraps around it
     wrap = page.evaluate("""() => {
@@ -215,7 +226,9 @@ with sync_playwright() as p:
 
     # ---- page header: banner photo above the title, meta row, tags ----
     page.reload()
-    page.wait_for_timeout(900)
+    page.wait_for_timeout(600)
+    page.click("#btn-demo")
+    page.wait_for_timeout(800)
     hdr = page.evaluate("""() => {
         const h = document.querySelector('#page-head');
         const t = document.querySelector('#page-title');
@@ -360,6 +373,8 @@ with sync_playwright() as p:
                    and would_leave() is False)
 
     page.reload()
+    page.wait_for_timeout(600)
+    page.click("#btn-demo")
     page.wait_for_timeout(700)
     page.screenshot(path="/tmp/editor-preview.png", full_page=False)
     browser.close()
@@ -385,5 +400,5 @@ for k, v in {**checks, "bold wrap": bold_ok, "h2 prefix": h2_ok, "gh alert inser
              "sample demo only": sample_hidden,
              "small button": small_ok, "hover preview": hover_on and hover_off,
              "unsaved warning": dirty_warn and clean_after_save,
-             "demo button": demo_btn_ok}.items():
+             "demo button": demo_btn_ok, "starts empty": starts_empty}.items():
     print(f"{'OK ' if v else 'FAIL'} {k}")

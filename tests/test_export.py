@@ -10,6 +10,9 @@ with sync_playwright() as p:
     page = browser.new_page()
     page.goto("file://" + os.path.join(ROOT, "index.html"))
     page.wait_for_timeout(500)
+    # the sample document carries the banner photo the export checks for
+    page.click("#btn-demo")
+    page.wait_for_timeout(700)
 
     # attach a real file then export
     with open("/tmp/opencode/dl/test-img.png", "wb") as f:
