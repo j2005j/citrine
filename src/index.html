@@ -13,6 +13,7 @@
 <body>
 <header id="topbar">
   <div class="brand"><svg class="gem" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="gem-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".5" stop-color="#f6b93f"/><stop offset="1" stop-color="#d97b1f"/></linearGradient></defs><path d="M10 3h12l7 8-13 18L3 11z" fill="url(#gem-g)"/><path d="M11.5 6.5h9L24.5 11h-17z" fill="#fff" fill-opacity=".35"/><path d="M10 3l1.5 3.5L7.5 11H3z" fill="#fff" fill-opacity=".22"/><path d="M22 3l-1.5 3.5L24.5 11H29z" fill="#000" fill-opacity=".10"/><path d="M3 11h4.5L16 29z" fill="#fff" fill-opacity=".18"/><path d="M7.5 11h17L16 29z" fill="#000" fill-opacity=".05"/><path d="M24.5 11H29L16 29z" fill="#000" fill-opacity=".14"/><path d="M10 3h12l7 8-13 18L3 11z" fill="none" stroke="#8a4a10" stroke-opacity=".45" stroke-width=".8"/></svg>Citrine</div>
+  <button class="btn" id="btn-demo" title="Load the sample document">Demo</button>
   <div class="file-actions">
     <button class="btn" id="btn-new">New</button>
     <button class="btn" id="btn-open">Open .md</button>
@@ -30,6 +31,7 @@
     <button class="tbtn" data-md="~~" title="Strikethrough"><s>S</s></button>
     <button class="tbtn" data-md="`" title="Inline code">&lt;/&gt;</button>
     <button class="tbtn" data-md="[]" title="Link">🔗</button>
+    <button class="tbtn" data-open="&lt;small&gt;" data-close="&lt;/small&gt;" title="Small text"><span class="tiny">small</span></button>
   </div>
   <div class="tgroup">
     <button class="tbtn" data-line="# " title="Heading 1">H1</button>
@@ -214,7 +216,7 @@
     <textarea id="src" spellcheck="true" placeholder="Write Markdown here. Every feature of the Ametrine demo page is available from the toolbar above."></textarea>
     <div id="preview-wrap">
       <div id="preview-label">Live preview</div>
-      <article id="preview"></article>
+      <article id="preview" class="preview"></article>
     </div>
   </section>
 </div>
@@ -223,8 +225,10 @@
   <span id="st-words">0 words</span>
   <span id="st-read">0 min read</span>
   <span id="st-files">no attachments</span>
+  <span id="st-dirty" class="hidden">unsaved changes</span>
   <span id="st-msg"></span>
 </div>
+<div id="tp" class="preview" role="tooltip"></div>
 <script src="app.js"></script>
 </body>
 </html>

@@ -9,6 +9,8 @@ with sync_playwright() as p:
     page = browser.new_page()
     page.on("console", lambda m: errors.append(f"[{m.type}] {m.text}") if m.type == "error" else None)
     page.on("pageerror", lambda e: errors.append(f"[pageerror] {e}"))
+    # accept dialogs: the unsaved-changes warning and the New/Demo confirm
+    page.on("dialog", lambda d: d.accept())
     page.goto("file://" + os.path.join(ROOT, "index.html"))
     page.wait_for_timeout(600)
 
@@ -313,6 +315,50 @@ with sync_playwright() as p:
     new_opts = page.eval_on_selector_all("#fm-banner option", "els => els.map(o => o.value)")
     sample_hidden = new_opts == [""] and page.eval_on_selector("#fm-banner", "e => e.value") == ""
 
+    # ---- small button wraps the selection ----
+    page.evaluate("""() => {
+        const s = document.querySelector('#src');
+        s.value = '## Markdown';
+        s.focus();
+        s.setSelectionRange(3, 11);
+    }""")
+    page.locator('.tbtn[data-open]').click()
+    small_ok = page.evaluate("document.querySelector('#src').value") == "## <small>Markdown</small>"
+
+    # ---- hovering a toolbar button previews the feature ----
+    page.locator('.tbtn[data-line="# "]').hover()
+    page.wait_for_timeout(400)
+    hover_on = page.evaluate("""() => {
+        const tp = document.querySelector('#tp');
+        return getComputedStyle(tp).visibility === 'visible'
+            && !!tp.querySelector('h1')
+            && tp.querySelector('.tp-cap').textContent === 'Heading 1';
+    }""")
+    page.mouse.move(4, 320)
+    page.wait_for_timeout(300)
+    hover_off = page.eval_on_selector("#tp", "e => getComputedStyle(e).visibility") == "hidden"
+
+    # ---- unsaved changes warn on unload, saving clears them ----
+    def would_leave():
+        return page.evaluate("""() => {
+            const e = new Event('beforeunload', {cancelable: true});
+            window.dispatchEvent(e);
+            return e.defaultPrevented;
+        }""")
+    dirty_warn = would_leave() and page.eval_on_selector("#st-dirty", "e => !e.classList.contains('hidden')")
+    with page.expect_download() as dl:
+        page.click("#btn-save")
+    dl.value.save_as("/tmp/opencode/dl/saved-test.md")
+    clean_after_save = would_leave() is False
+
+    # ---- the Demo button reloads the sample document ----
+    page.click("#btn-demo")
+    page.wait_for_timeout(700)
+    demo_btn_ok = (page.eval_on_selector("#fm-title", "e => e.value") == "Demo"
+                   and page.evaluate("document.querySelector('#src').value").startswith("## Markdown")
+                   and page.eval_on_selector("#fm-banner", "e => e.value") == "sample:banner.jpg"
+                   and would_leave() is False)
+
     page.reload()
     page.wait_for_timeout(700)
     page.screenshot(path="/tmp/editor-preview.png", full_page=False)
@@ -336,5 +382,8 @@ for k, v in {**checks, "bold wrap": bold_ok, "h2 prefix": h2_ok, "gh alert inser
              "open md banner": open_banner_ok,
              "accent default": accent_default_ok, "accent set": accent_set_ok,
              "accent reset": accent_reset_ok, "page backdrop": backdrop_ok,
-             "sample demo only": sample_hidden}.items():
+             "sample demo only": sample_hidden,
+             "small button": small_ok, "hover preview": hover_on and hover_off,
+             "unsaved warning": dirty_warn and clean_after_save,
+             "demo button": demo_btn_ok}.items():
     print(f"{'OK ' if v else 'FAIL'} {k}")

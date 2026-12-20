@@ -108,6 +108,7 @@ document.addEventListener("keydown", e => {
 
 // ===================== toolbar =====================
 $$('.tbtn[data-md]').forEach(b => b.onclick = () => wrapSelection(b.dataset.md, b.dataset.md));
+$$('.tbtn[data-open]').forEach(b => b.onclick = () => wrapSelection(b.dataset.open, b.dataset.close || ""));
 $$('.tbtn[data-line]').forEach(b => b.onclick = () => prefixLine(b.dataset.line));
 $$('.tbtn[data-block]').forEach(b => b.onclick = () => prefixLine(b.dataset.block));
 $$('.tbtn[data-sel]').forEach(b => b.onclick = () => {
@@ -1007,7 +1008,26 @@ function render(){
   updateStatus();
 }
 let renderTimer = null;
+// ---- unsaved changes: warn before the tab goes away ----
+let dirty = false;
+function markDirty(){
+  if (dirty) return;
+  dirty = true;
+  updateStatus();
+}
+function markSaved(){
+  if (!dirty) return;
+  dirty = false;
+  updateStatus();
+}
+window.addEventListener('beforeunload', e => {
+  if (!dirty) return;
+  e.preventDefault();
+  e.returnValue = "";
+  return "";
+});
 function scheduleRender(){
+  markDirty();
   clearTimeout(renderTimer);
   renderTimer = setTimeout(render, 120);
 }
@@ -1018,6 +1038,7 @@ function updateStatus(){
   $('#st-files').textContent = attachments.length
     ? `${attachments.length} attachment${attachments.length === 1 ? "" : "s"}`
     : "no attachments";
+  $('#st-dirty').classList.toggle('hidden', !dirty);
 }
 function say(msg){
   const el = $('#st-msg');
@@ -1097,10 +1118,12 @@ $('#btn-new').onclick = () => {
   $('#fm-toc').checked = true; $('#fm-backlinks').checked = true; $('#fm-audio-btn').checked = true;
   $('#fm-slug').value = "index.md";
   render();
+  markSaved();
 };
 $('#btn-save').onclick = () => {
   download(new Blob([fullDocument()], { type: "text/markdown" }), $('#fm-slug').value.trim() || "index.md");
   saySaved($('#fm-slug').value.trim() || "index.md");
+  markSaved();
 };
 $('#btn-open').onclick = () => $('#file-input').click();
 $('#file-input').onchange = e => {
@@ -1114,6 +1137,7 @@ $('#file-input').onchange = e => {
     $('#fm-slug').value = f.name;
     render();
     say(`Opened ${f.name}${fm === null ? " (no front-matter found)" : ""}`);
+    markSaved();
   };
   r.readAsText(f);
   e.target.value = "";
@@ -1209,6 +1233,7 @@ $('#btn-zip').onclick = async () => {
   const zipName = slug.replace(/\.(md|markdown|txt)$/i, "") + ".zip";
   download(await makeZip(entries), zipName);
   say(`Exported ${zipName} (${entries.length} file${entries.length === 1 ? "" : "s"})`);
+  markSaved();
 };
 
 // ===================== TAR (ustar) =====================
@@ -1253,12 +1278,111 @@ $('#btn-tar').onclick = async () => {
   const tarName = slug.replace(/\.(md|markdown|txt)$/i, "") + ".tar";
   download(await makeTar(entries), tarName);
   say(`Exported ${tarName} (${entries.length} file${entries.length === 1 ? "" : "s"})`);
+  markSaved();
 };
 
-// ===================== init =====================
-// default date = now, so the date/time selector starts filled
-$('#fm-date').value = localVal(new Date());
+// ===================== hover previews =====================
+// Hovering a toolbar button shows what the feature looks like, rendered with
+// the same styles as the preview pane (the preview selectors are class based
+// so this box can reuse them).
+const TP_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='96'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23f6b93f'/%3E%3Cstop offset='1' stop-color='%237c5cd6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='160' height='96' rx='8' fill='url(%23g)'/%3E%3C/svg%3E";
+const TP_TEXT = {
+  "**": ["Bold", "<p><strong>bold text</strong></p>"],
+  "*": ["Italic", "<p><em>italic text</em></p>"],
+  "~~": ["Strikethrough", "<p><del>struck text</del></p>"],
+  "`": ["Inline code", "<p><code>let x = 1;</code></p>"],
+  "[]": ["Link", '<p><a href="#">link text</a></p>'],
+  "# ": ["Heading 1", "<h1>Heading 1</h1>"],
+  "## ": ["Heading 2", "<h2>Heading 2</h2>"],
+  "### ": ["Heading 3", "<h3>Heading 3</h3>"],
+  "#### ": ["Heading 4", "<h4>Heading 4</h4>"],
+  "##### ": ["Heading 5", "<h5>Heading 5</h5>"],
+  "###### ": ["Heading 6", "<h6>Heading 6</h6>"],
+  "- ": ["Unordered list", "<ul><li>Item 1</li><li>Item 2</li></ul>"],
+  "1. ": ["Ordered list", "<ol><li>Item 1</li><li>Item 2</li></ol>"],
+  "- [ ] ": ["Task list", '<ul><li class="task"><input type="checkbox" checked disabled> Done</li><li class="task"><input type="checkbox" disabled> Todo</li></ul>'],
+  "> ": ["Blockquote", "<blockquote><p>Quote text</p></blockquote>"],
+  hr: ["Horizontal rule", "<hr>"],
+  code: ["Code block", "<pre><code>code block</code></pre>"],
+  footnote: ["Footnote", '<p>Text with a footnote<sup class="fn">1</sup></p>'],
+};
+const TP_EL = {
+  details: ["Accordion", '<details open><summary>Accordion title</summary><p>Contents here</p></details>'],
+  figure: ["Figure + caption", `<figure><img src="${TP_IMG}" alt="" style="max-height:70px"><figcaption>Caption of content above</figcaption></figure>`],
+  spoiler: ["Spoiler text", '<p><span class="spoiler">Ametrines are very pretty.</span></p>'],
+  buttons: ["Buttons row", '<div class="buttons"><a href="#">Go to Top</a><a class="suggested" href="#">Example</a></div>'],
+  kbd: ["Keyboard input", "<p><kbd>⌘ Command</kbd> + <kbd>Space</kbd></p>"],
+  inputs: ["Form inputs", '<p><label><input type="checkbox" checked disabled> Checkbox</label> <label><input type="radio" checked disabled> Radio</label></p><p><input type="range" value="33" disabled style="width:8em"> <progress value="33" max="100"></progress></p>'],
+  aside: ["Aside", '<aside style="width:46%;float:right;margin:0 0 .4rem .6rem;padding:.6rem">Quill and a parchment</aside><p>Text wraps around the aside, exactly like the theme does it.</p>'],
+  dl: ["Description list", "<dl><dt>Name</dt><dd>Godzilla</dd><dt>Born</dt><dd>1952</dd></dl>"],
+  mark: ["Marked text", "<p><mark>very important</mark></p>"],
+  delins: ["Deleted / inserted", "<p><del>Text deleted</del> <ins>Text added</ins></p>"],
+  misc: ["small, abbr, q, u, samp, progress", '<p><small>Side comment.</small> <abbr title="American Standard Code for Information Interchange">ASCII</abbr> <q>Inline quote</q> <u>Underlined</u> <samp>Output</samp></p><p><progress value="33" max="100"></progress></p>'],
+};
+const TP_CMP = {
+  image: ["Image component", `<p><img src="${TP_IMG}" alt="" style="max-height:80px"></p>`],
+  video: ["Video component", '<div class="tp-yt">video.webm</div>'],
+  crt: ["CRT ASCII box", '<pre class="crt"> /\\\n/  \\</pre>'],
+  emoji: ["Custom emoji", '<p style="font-size:1.5rem;line-height:1.2">😍 🎉 ✨</p>'],
+  audio: ["Audio button", '<p><button class="audio">Party! 🔊</button></p>'],
+  youtube: ["YouTube embed", '<div class="tp-yt"><span class="tp-play">▶</span></div>'],
+  vimeo: ["Vimeo embed", '<div class="tp-yt"><span class="tp-play">▶</span></div>'],
+  mastodon: ["Mastodon embed", '<div class="mastodon-embed"><b>@daudix</b><br>Post preview</div>'],
+  overflow: ["Overflow auto", '<div class="overflow-auto"><table><tr><th>#</th><th>Song</th></tr><tr><td>1</td><td>Good Morning</td></tr><tr><td>2</td><td>What\'s This?</td></tr></table></div>'],
+};
+const TP_TABLE = ["Insert table", `<div class="tp-grid">${"<i></i>".repeat(16)}</div>`];
+const TP_ALERT = ["Alerts", '<blockquote class="markdown-alert markdown-alert-note"><div class="ma-title">ℹ NOTE</div><p>Text of the note.</p></blockquote>'];
 
+function tpEntry(btn){
+  const dd = btn.closest(".dropdown");
+  if (dd && dd.id === "dd-table") return TP_TABLE;
+  if (dd && dd.id === "dd-alert") return TP_ALERT;
+  if (btn.id === "now-btn") return ["Insert date and time", `<p><code>${esc(new Date().toLocaleString())}</code></p>`];
+  if (btn.dataset.open !== undefined) return ["Small text", "<p><small>Small print for notes and disclaimers.</small></p>"];
+  for (const k of ["md", "line", "sel", "block"]){
+    const v = btn.dataset[k];
+    if (v !== undefined && TP_TEXT[v]) return TP_TEXT[v];
+  }
+  if (btn.dataset.el && TP_EL[btn.dataset.el]) return TP_EL[btn.dataset.el];
+  if (btn.dataset.cmp && TP_CMP[btn.dataset.cmp]) return TP_CMP[btn.dataset.cmp];
+  return null;
+}
+const tp = $('#tp');
+let tpTimer = 0;
+function tpShow(btn){
+  const entry = tpEntry(btn);
+  if (!entry) return;
+  tp.innerHTML = `<div class="tp-cap">${esc(entry[0])}</div>${entry[1]}`;
+  const r = btn.getBoundingClientRect();
+  tp.style.left = "0px"; tp.style.top = "0px";
+  const w = tp.offsetWidth, h = tp.offsetHeight;
+  let left = r.left + r.width / 2 - w / 2;
+  left = Math.min(Math.max(8, left), window.innerWidth - w - 8);
+  let top = r.bottom + 8;
+  if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 8);
+  tp.style.left = `${Math.round(left)}px`;
+  tp.style.top = `${Math.round(top)}px`;
+  tp.classList.add("on");
+}
+function tpHide(){ clearTimeout(tpTimer); tp.classList.remove("on"); }
+if (matchMedia("(hover:hover)").matches){
+  $$("#toolbar .tbtn").forEach(btn => {
+    const entry = tpEntry(btn);
+    if (!entry) return;
+    // the rich preview replaces the browser's plain title tooltip
+    if (btn.title){ btn.setAttribute("aria-label", btn.title); btn.removeAttribute("title"); }
+    btn.addEventListener("mouseenter", () => {
+      clearTimeout(tpTimer);
+      tpTimer = setTimeout(() => tpShow(btn), 140);
+    });
+    btn.addEventListener("mouseleave", tpHide);
+    btn.addEventListener("click", tpHide);
+  });
+}
+window.addEventListener("scroll", tpHide, true);
+window.addEventListener("keydown", e => { if (e.key === "Escape") tpHide(); });
+
+// ===================== init =====================
 const DEMO = `## Markdown
 
 Text can be **bold**, *italic*, ~~strikethrough~~, and ***~~all at the same time~~***.
@@ -1406,18 +1530,39 @@ You know, <span class="spoiler">Ametrines are very pretty.</span> I know, crazy.
 
 [^2]: [Footnote (link)](https://example.org)`;
 
-src.value = DEMO;
-$('#fm-title').value = "Demo";
-$('#fm-desc').value = "This page is in fact not archived. It is only here to demonstrate the archival statement.";
-$('#fm-archive').value = "This page is in fact not archived. It is only here to demonstrate the archival statement.";
-$('#fm-trigger').value = "This page contains blackjack and hookers, and bad jokes such as this one.";
-$('#fm-disclaimer').value = "- All tricks in this page are performed by the lab boys, don't try this at home.\n- Don't expose yourself to 4000° kelvin.\n- Don't visit [aperturescience.com](https://www.aperturescience.com).";
-$('#fm-styles').value = "@/demo/demo.css";
-$('#fm-scripts').value = "@/demo/demo.js";
-$('#fm-tags').value = "Ametrine, Demo";
+// the sample document: what the editor opens on, and what the Demo button loads
+function loadDemo(){
+  demoMode = true;              // the demo's sample photo is offered again
+  accentColor = null;
+  while (attachments.length) URL.revokeObjectURL(attachments.pop().url);
+  renderChips();
+  src.value = DEMO;
+  $('#fm-title').value = "Demo";
+  $('#fm-desc').value = "This page is in fact not archived. It is only here to demonstrate the archival statement.";
+  $('#fm-archive').value = "This page is in fact not archived. It is only here to demonstrate the archival statement.";
+  $('#fm-trigger').value = "This page contains blackjack and hookers, and bad jokes such as this one.";
+  $('#fm-disclaimer').value = "- All tricks in this page are performed by the lab boys, don't try this at home.\n- Don't expose yourself to 4000° kelvin.\n- Don't visit [aperturescience.com](https://www.aperturescience.com).";
+  $('#fm-styles').value = "@/demo/demo.css";
+  $('#fm-scripts').value = "@/demo/demo.js";
+  $('#fm-tags').value = "Ametrine, Demo";
+  $('#fm-slug').value = "index.md";
+  $('#fm-date').value = localVal(new Date());
+  $('#fm-upd').value = ""; $('#fm-upd-on').checked = false; $('#fm-upd-auto').checked = false;
+  $('#updated-fields').classList.remove('on');
+  $('#fm-toc').checked = true; $('#fm-backlinks').checked = true; $('#fm-audio-btn').checked = true;
+  $('#fm-banner').value = ""; $('#fm-banner').removeAttribute('data-pending');
+  undoStack.length = 0; redoStack.length = 0;
+  // banner options + default sample photo (credited in the preview)
+  syncBannerOptions();
+  if (!$('#fm-banner').value) $('#fm-banner').value = "sample:banner.jpg";
+  render();
+  markSaved();                  // a freshly loaded document is not unsaved
+}
+loadDemo();
+$('#btn-demo').onclick = () => {
+  if (src.value.trim() && !confirm("Discard current document?")) return;
+  loadDemo();
+  say("Loaded the sample document");
+};
 
 src.addEventListener('input', scheduleRender);
-// banner options + default sample photo (credited in the preview)
-syncBannerOptions();
-if (!$('#fm-banner').value) $('#fm-banner').value = "sample:banner.jpg";
-render();
